@@ -1,0 +1,11 @@
+[package]
+name = "craft-fsshttp"
+version = "0.1.0-alpha.1"
+edition = "2021"
+publish = false
+description = "Shared MS-FSSHTTP client primitives for ArtCraft desktop applications"
+
+[dependencies]
+roxmltree = "0.21"
+uuid = { version = "1", default-features = false }
+http = "1"

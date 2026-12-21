@@ -1,0 +1,12 @@
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns="http://schemas.microsoft.com/sharepoint/soap/">
+  <s:Body>
+    <ResponseVersion Version="2" MinorVersion="0"/>
+    <ResponseCollection WebUrl="https://example.invalid">
+      <Response RequestToken="1">
+        <SubResponse SubRequestToken="1" ErrorCode="Success" HResult="0">
+          <SubResponseData LockType="SchemaLock" CoauthStatus="Coauthoring"/>
+        </SubResponse>
+      </Response>
+    </ResponseCollection>
+  </s:Body>
+</s:Envelope>

@@ -1,0 +1,16 @@
+offset	depth	action	type_hex	inline_bytes
+12	0	open	040	0
+16	1	open	05d	0
+20	2	item	055	16
+40	2	item	04f	4
+48	1	end	05d	0
+50	1	open	042	3
+57	2	item	051	1
+62	2	item	05b	3
+69	2	item	059	4
+77	2	open	010	0
+79	2	end	010	0
+80	1	end	042	0
+82	1	open	015	1
+85	1	end	015	0
+86	0	end	040	0
