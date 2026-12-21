@@ -17,7 +17,7 @@ Install the .NET 8 SDK, stable Rust with rustfmt and Clippy, and Python 3.10 or 
 python3 scripts/check.py
 ```
 
-This runs both native suites, builds a local NuGet package in `artifacts/` and passes both valid binary messages from one encoder to the other decoder in both directions. The [fixture set](fixtures) covers 344 binary inputs, a shared lease timeline and synthetic XML replies. No account or test tenant is needed.
+This runs both native suites, builds a local NuGet package in `artifacts/` and passes both valid binary messages from one encoder to the other decoder in both directions. The [fixture set](fixtures) covers 344 binary inputs, 19 HTTP authorization outcomes, a shared lease timeline and synthetic XML replies. No account or test tenant is needed.
 
 For a single language, run either command from the root.
 
@@ -28,9 +28,13 @@ cargo test --locked --manifest-path rust/Cargo.toml
 
 ## Integrate an editor
 
+Start with the [desktop authentication guide](docs/desktop-auth.md). Use **DelegatedClient** with the host's existing approved user session. It binds the document to a tenant, account, authentication mode and HTTPS endpoint. It distinguishes claims challenges, forms sign-in and access denial without automatically retrying requests. The core requires no app registration step and contains no OAuth application ID. The host still needs an authorized client or a compatible federated session.
+
+### Low-level session API
+
 Create one `DocumentClient` per open file and signed-in identity. Route its callbacks through one serialized event loop. The editor supplies the canonical HTTPS file URL, a fresh client UUID, an agreed schema lock UUID and a unique correlation UUID per exchange. Keep the schema lock ID consistent among clients with compatible editing semantics. A generic schema ID for all formats has not been validated.
 
-### C#
+#### C#
 
 Add a project reference to `dotnet/Craft.Fsshttp/Craft.Fsshttp.csproj`. In the application's document controller, build a join request and retain the exchange until its transport callback returns.
 
@@ -45,7 +49,7 @@ var reply = client.Receive(join, responseXml, receivedAtMs);
 var view = client.Inspect(receivedAtMs);
 ```
 
-### Rust
+#### Rust
 
 Add `craft-fsshttp = { path = "../ms-fsshttp-craft-core/rust" }` under Cargo dependencies for a sibling checkout. The host supplies UUIDs using the type re-exported by `craft_fsshttp::soap`.
 

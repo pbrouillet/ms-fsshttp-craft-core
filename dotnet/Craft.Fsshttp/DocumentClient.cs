@@ -7,6 +7,8 @@ namespace Craft.Fsshttp;
 public sealed class DocumentClient(string documentUrl, Guid clientId, Guid schemaLockId)
 {
     private readonly Session _session = new();
+    internal bool IsReconciling(Exchange exchange) => _session.IsReconciling(exchange.Handle);
+    internal bool IsPending(Exchange exchange) => _session.IsPending(exchange.Handle);
 
     public sealed class Exchange
     {

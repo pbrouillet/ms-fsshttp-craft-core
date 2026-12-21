@@ -100,7 +100,18 @@ impl DocumentClient {
         Ok(Some(reply))
     }
 
+    pub(crate) fn is_pending(&self, exchange: &Exchange) -> bool {
+        self.session.is_pending(&exchange.handle)
+    }
+
+    pub(crate) fn is_reconciling(&self, exchange: &Exchange) -> bool {
+        self.session.is_reconciling(&exchange.handle)
+    }
+
     pub fn fail(&mut self, exchange: &Exchange, now_ms: u64) -> Result<bool, ClientError> {
+        if !self.is_pending(exchange) {
+            return Ok(false);
+        }
         Ok(self.session.fail(&exchange.handle, now_ms)?)
     }
     pub fn suspend(&mut self) {

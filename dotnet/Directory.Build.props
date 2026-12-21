@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- The .NET 8 Git metadata task rejects SHA-256 repositories (extensions.objectFormat).
+         Keep local and CI builds independent of automatic source-control discovery. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+</Project>

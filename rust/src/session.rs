@@ -95,6 +95,10 @@ impl Session {
         request.matches(&self.pending)
     }
 
+    pub(crate) fn is_reconciling(&self, request: &Request) -> bool {
+        self.phase == Phase::Reconciling && request.matches(&self.lease)
+    }
+
     fn advance(&mut self, now_ms: u64) -> Result<(), SessionError> {
         if now_ms < self.last || now_ms > i64::MAX as u64 {
             return Err(SessionError::InvalidTime);
@@ -199,8 +203,11 @@ impl Session {
 
     /// Only call after validating the remote head against the local snapshot.
     pub fn confirm_head(&mut self, request: &Request, now_ms: u64) -> Result<bool, SessionError> {
+        if !self.is_reconciling(request) {
+            return Ok(false);
+        }
         self.advance(now_ms)?;
-        if self.phase != Phase::Reconciling || !request.matches(&self.lease) {
+        if self.phase != Phase::Reconciling {
             return Ok(false);
         }
         self.phase = Phase::Active;

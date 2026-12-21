@@ -26,6 +26,8 @@ public sealed class Session
     private Request? _pending, _lease;
     private bool _continuous;
 
+    internal bool IsReconciling(Request request) => _phase == Phase.Reconciling && _lease == request;
+
     internal bool IsPending(Request request) => _pending is not null && _pending == request;
 
     public sealed class Request
@@ -123,8 +125,9 @@ public sealed class Session
     /// <summary>Call after validating the current remote head against the local snapshot.</summary>
     public bool ConfirmHead(Request request, long nowMs)
     {
+        if (!IsReconciling(request)) return false;
         Advance(nowMs);
-        if (_phase != Phase.Reconciling || request != _lease || request is null) return false;
+        if (_phase != Phase.Reconciling) return false;
         _phase = Phase.Active;
         return true;
     }
