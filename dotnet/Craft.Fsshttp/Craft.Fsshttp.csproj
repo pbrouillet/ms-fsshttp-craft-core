@@ -9,6 +9,7 @@
     <Description>Shared MS-FSSHTTP client primitives for ArtCraft desktop applications.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Craft.Fsshttp.Tests" />
     <None Update="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

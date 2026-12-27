@@ -1,0 +1,12 @@
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns="http://schemas.microsoft.com/sharepoint/soap/">
+  <s:Body>
+    <ResponseVersion Version="2" MinorVersion="0"/>
+    <ResponseCollection WebUrl="https://example.invalid">
+      <Response RequestToken="1" Url="https://example.invalid/Shared%20Documents/plan.docx">
+        <SubResponse SubRequestToken="1" ErrorCode="Success" HResult="0">
+          <SubResponseData ServerTime="638712864000000000"/>
+        </SubResponse>
+      </Response>
+    </ResponseCollection>
+  </s:Body>
+</s:Envelope>

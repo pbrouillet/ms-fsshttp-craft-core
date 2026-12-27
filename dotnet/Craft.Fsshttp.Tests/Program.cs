@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using Craft.Fsshttp.Wire;
 
+if (args is ["--live-server-time"]) return await AppProbe.LiveAsync();
+
 if (args is ["roundtrip", var input, var output])
 {
     try
@@ -20,7 +22,7 @@ if (args is ["roundtrip", var input, var output])
 }
 if (args.Length > 1)
 {
-    Console.Error.WriteLine("Usage: Craft.Fsshttp.Tests [fixtures-directory] | roundtrip INPUT OUTPUT");
+    Console.Error.WriteLine("Usage: Craft.Fsshttp.Tests [fixtures-directory] | roundtrip INPUT OUTPUT | --live-server-time");
     return 2;
 }
 
@@ -33,6 +35,8 @@ SessionTests.Run(fixturesDirectory);
 SoapTests.Run();
 ClientTests.Run(fixturesDirectory);
 DelegatedTests.Run(fixturesDirectory);
+await TransportTests.RunAsync(fixturesDirectory);
+await AppProbe.TestAsync(fixturesDirectory);
 Console.WriteLine("C# compact integers, framing, limits and round trips passed.");
 return 0;
 

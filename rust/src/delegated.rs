@@ -1,5 +1,6 @@
 //! Authentication boundary for the desktop host. The host owns the verified
-//! account, all credentials, the trusted SharePoint site and the HTTP stack.
+//! account, approved credentials and trusted site. Use the transport feature
+//! for HTTPS dispatch or enforce the same checks in the host HTTP stack.
 //! Disable redirects before dispatch. Checking the final URL cannot undo a leak.
 
 use crate::{

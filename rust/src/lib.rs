@@ -5,4 +5,6 @@ pub mod client;
 pub mod delegated;
 pub mod session;
 pub mod soap;
+#[cfg(feature = "transport")]
+pub mod transport;
 pub mod wire;

@@ -1,10 +1,12 @@
-"""Build both clients and check real binary handoffs in both directions."""
+"""Test both clients against loopback HTTPS and check binary handoffs in both directions."""
 import csv
 import hashlib
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+
+from mock_server import run_suite
 
 ROOT = Path(__file__).resolve().parents[1]
 RUST = ROOT / "rust"
@@ -18,9 +20,10 @@ def run(*command, cwd=ROOT):
 def main():
     run("cargo", "fmt", "--check", cwd=RUST)
     run("cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings", cwd=RUST)
-    run("cargo", "test", "--locked", cwd=RUST)
+    run("cargo", "test", "--locked", "--no-default-features", cwd=RUST)
+    run_suite("cargo", "test", "--locked", cwd=RUST)
     run("cargo", "build", "--locked", "--example", "roundtrip", cwd=RUST)
-    run("dotnet", "run", "--project", CS, "-c", "Release")
+    run_suite("dotnet", "run", "--project", CS, "-c", "Release", cwd=ROOT)
     run("dotnet", "pack", "dotnet/Craft.Fsshttp", "-c", "Release", "--no-build",
         "-o", "artifacts")
     target = Path(os.environ.get("CARGO_TARGET_DIR", "target"))
