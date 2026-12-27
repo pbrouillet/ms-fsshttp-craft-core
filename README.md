@@ -28,6 +28,8 @@ python3 scripts/mock_server.py dotnet run --project dotnet/Craft.Fsshttp.Tests -
 python3 scripts/mock_server.py cargo test --locked --manifest-path rust/Cargo.toml
 ```
 
+The [client credential tests](docs/app-auth-tests.md) cover a separate, test-only ServerTime probe. Both languages use a fake issuer and synthetic secrets by default. An explicit C# command can measure the response of an approved lab site. No live credentials are used by CI.
+
 ## Integrate an editor
 
 Start with the [desktop authentication guide](docs/desktop-auth.md). Use **DelegatedClient** with the host's existing approved user session. It binds the document to a tenant, account, authentication mode and HTTPS endpoint. It distinguishes claims challenges, forms sign-in and access denial without automatically retrying requests. The core requires no app registration step and contains no OAuth application ID. The host still needs an authorized client or a compatible federated session.

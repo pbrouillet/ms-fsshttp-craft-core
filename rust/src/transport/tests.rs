@@ -3,6 +3,8 @@ use crate::session::Phase;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tokio::runtime::Builder;
 
+mod app_auth;
+
 const CASES: &str = include_str!("../../../fixtures/transport.tsv");
 const CLAIMS: &str = "eyJhY2Nlc3NfdG9rZW4iOnsieG1zX2NjIjp7InZhbHVlcyI6WyJjcDEiXX19fQ==";
 
@@ -195,12 +197,10 @@ fn mtom_roundtrip_and_strict_media() {
     assert!(mtom::media(&headers).is_err());
 }
 
-#[test]
-fn shared_https() {
-    let Ok(origin) = std::env::var("CRAFT_MOCK_ORIGIN") else {
-        return;
-    };
+fn loopback_client() -> Option<(String, Client)> {
+    let origin = std::env::var("CRAFT_MOCK_ORIGIN").ok()?;
     let url = Url::parse(&origin).unwrap();
+    assert_eq!(url.scheme(), "https");
     assert_eq!(url.host_str(), Some("localhost"));
     assert_eq!(origin, url.origin().ascii_serialization());
     let pem = std::fs::read(std::env::var_os("CRAFT_MOCK_CA").unwrap()).unwrap();
@@ -209,6 +209,14 @@ fn shared_https() {
         .add_root_certificate(reqwest::Certificate::from_pem(&pem).unwrap())
         .build()
         .unwrap();
+    Some((origin, http))
+}
+
+#[test]
+fn shared_https() {
+    let Some((origin, http)) = loopback_client() else {
+        return;
+    };
     let transport = HttpTransport {
         http,
         timeout: Duration::from_secs(10),
