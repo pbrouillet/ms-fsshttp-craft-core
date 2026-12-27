@@ -10,14 +10,16 @@ internal static class AppProbe
 {
     private enum Result
     {
-        TokenRejected, TokenRedirect, InvalidToken, Denied, Redirect, ProtocolError, ServerTime, HttpFailure
+        TokenRejected, TokenRedirect, InvalidToken, Denied, UnsupportedAppOnly, Redirect, ProtocolError,
+        ServerTime, HttpFailure
     }
 
     private static HttpClient Client(X509Certificate2? mockRoot = null)
     {
         var handler = new SocketsHttpHandler
         {
-            AllowAutoRedirect = false, UseCookies = false, UseProxy = false, MaxResponseHeadersLength = 64
+            // Loopback stays direct. Only the opt-in lab probe honors the system proxy.
+            AllowAutoRedirect = false, UseCookies = false, UseProxy = mockRoot is null, MaxResponseHeadersLength = 64
         };
         if (mockRoot is not null)
         {
@@ -94,7 +96,17 @@ internal static class AppProbe
         using var reply = await client.SendAsync(post, HttpCompletionOption.ResponseHeadersRead, token);
         status = (int)reply.StatusCode;
         if (status is >= 300 and < 400) return (Result.Redirect, status);
-        if (status is 401 or 403) return (Result.Denied, status);
+        if (status is 401 or 403)
+        {
+            // Report only a recognized, complete diagnostic. Never print an arbitrary response body.
+            var bytes = new byte[128];
+            using var stream = await reply.Content.ReadAsStreamAsync(token);
+            int count = await stream.ReadAtLeastAsync(bytes, bytes.Length, false, token);
+            if (count < bytes.Length && Encoding.UTF8.GetString(bytes, 0, count).Trim()
+                .Equals("Unsupported app only token.", StringComparison.OrdinalIgnoreCase))
+                return (Result.UnsupportedAppOnly, status);
+            return (Result.Denied, status);
+        }
         if (status != 200) return (Result.HttpFailure, status);
         try { ServerTime.Validate(await Mtom.ReadAsync(reply.Content, token)); }
         catch (InvalidDataException) { return (Result.ProtocolError, status); }

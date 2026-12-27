@@ -28,12 +28,13 @@ dotnet build dotnet/Craft.Fsshttp.Tests -c Release
 pass show craft/lab-client-secret | dotnet dotnet/Craft.Fsshttp.Tests/bin/Release/net8.0/Craft.Fsshttp.Tests.dll --live-server-time
 ```
 
-The probe uses a 30-second deadline, platform TLS trust, no redirects and no cookies. It sends a form to the tenant's v2 token endpoint on `login.microsoftonline.com` with the SharePoint origin plus `/.default` as its scope. Only a usable bearer from that response may reach the site's `/_vti_bin/cellstorage.svc` endpoint. There is no interactive fallback or automatic retry.
+The live probe uses a 30-second deadline, platform TLS trust, the system proxy configuration, no redirects and no cookies. Run it only on a trusted host and network. It sends a form to the tenant's v2 token endpoint on `login.microsoftonline.com` with the SharePoint origin plus `/.default` as its scope. Only a usable bearer from that response may reach the site's `/_vti_bin/cellstorage.svc` endpoint. There is no interactive fallback or automatic retry.
 
 | Result | Interpretation |
 | --- | --- |
 | TokenRejected, TokenRedirect, InvalidToken | The issuer stage failed. No CellStorage request was sent. |
 | Denied | The token exchange succeeded. CellStorage answered 401 or 403. The status alone cannot identify the cause. |
+| UnsupportedAppOnly | CellStorage returned 401 or 403 with the specific unsupported app-only token diagnostic. |
 | Redirect, HttpFailure | The endpoint redirected or returned another unexpected status. |
 | ProtocolError | HTTP 200 without a valid matching ServerTime reply in the supported SOAP profile. |
 | ServerTime | The endpoint returned a valid ServerTime result for this probe. This does not verify access to document contents, Join, Refresh, Exit or two-user coauthoring. |

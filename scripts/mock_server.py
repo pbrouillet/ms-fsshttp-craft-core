@@ -189,6 +189,8 @@ def response(case, operation, other):
         return 401, [("WWW-Authenticate", BEARER)], b""
     if case == "app-forbidden":
         return 403, [], b""
+    if case == "app-unsupported":
+        return 401, [("Content-Type", "text/plain")], b"Unsupported app only token."
     if case == "app-redirect":
         return 302, [("Location", other + "/probe-sink")], b""
     if case == "app-wrong-reply":

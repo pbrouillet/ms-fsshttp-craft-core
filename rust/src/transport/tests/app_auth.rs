@@ -169,7 +169,23 @@ async fn probe(
         .await
         .expect("loopback CellStorage POST");
     match reply.status().as_u16() {
-        401 | 403 => "Denied",
+        401 | 403 => {
+            let mut body = Vec::new();
+            while let Some(chunk) = reply.chunk().await.expect("loopback denial") {
+                if body.len() + chunk.len() >= 128 {
+                    return "Denied";
+                }
+                body.extend_from_slice(&chunk);
+            }
+            if body
+                .trim_ascii()
+                .eq_ignore_ascii_case(b"Unsupported app only token.")
+            {
+                "UnsupportedAppOnly"
+            } else {
+                "Denied"
+            }
+        }
         300..=399 => "Redirect",
         200 => match read_soap(&mut reply).await {
             Ok(xml) if server_time(&xml).is_some() => "ServerTime",
