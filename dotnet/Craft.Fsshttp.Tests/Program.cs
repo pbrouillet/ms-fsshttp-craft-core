@@ -33,6 +33,7 @@ SessionTests.Run(fixturesDirectory);
 SoapTests.Run();
 ClientTests.Run(fixturesDirectory);
 DelegatedTests.Run(fixturesDirectory);
+await TransportTests.RunAsync(fixturesDirectory);
 Console.WriteLine("C# compact integers, framing, limits and round trips passed.");
 return 0;
 

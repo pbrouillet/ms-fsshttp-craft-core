@@ -30,3 +30,6 @@ obj/
 *.user
 *.nupkg
 artifacts/
+
+# Python check runner
+__pycache__/

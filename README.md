@@ -4,31 +4,35 @@ Shared client primitives for collaborative editing in ArtCraft WordCraft, GridCr
 
 | Client | Library | Usage and tests |
 | --- | --- | --- |
-| C# / .NET 8 | [Craft.Fsshttp](dotnet/Craft.Fsshttp) | [Document session](dotnet/Craft.Fsshttp.Tests/ClientTests.cs) |
-| Rust | [craft-fsshttp](rust) | [Document session](rust/tests/client.rs) |
+| C# / .NET 8 | [Craft.Fsshttp](dotnet/Craft.Fsshttp) | [HTTPS tests](dotnet/Craft.Fsshttp.Tests/TransportTests.cs) |
+| Rust | [craft-fsshttp](rust) | [HTTPS tests](rust/src/transport/tests.rs) |
 
-**Alpha · offline protocol support.** The client builds and validates SOAP XML for joining, refreshing and leaving a shared session. It tracks participation, rejects stale callbacks and requires the host to reconcile the document after a join or interrupted lease. A separate binary codec handles MS-FSSHTTPB framing. Neither client opens a network connection or modifies files on SharePoint.
+**Alpha · proposed authenticated transport.** Both clients can now join, refresh and exit a shared Coauth session over HTTPS using an existing approved desktop sign-in. [C#](dotnet/Craft.Fsshttp/CoauthTransport.cs) and [Rust](rust/src/transport) send SOAP 1.1 in MTOM, reject redirects and return challenges to the host without replaying the POST. The existing offline APIs and MS-FSSHTTPB framing codec remain available.
+
+**Verification is local.** A loopback TLS server exercises both HTTP stacks with synthetic credentials and fixtures. Live SharePoint authentication, Office interoperability and two-client coauthoring remain unverified. A real Join can acquire a lock. No document upload or Put Changes operation is implemented.
 
 ## Run the checks
 
-Install the .NET 8 SDK, stable Rust with rustfmt and Clippy, and Python 3.10 or later. From the repository root run
+Install the .NET 8 SDK, stable Rust with rustfmt and Clippy, Python 3.10 or later and the OpenSSL 3 CLI. From the repository root run
 
 ```sh
 python3 scripts/check.py
 ```
 
-This runs both native suites, builds a local NuGet package in `artifacts/` and passes both valid binary messages from one encoder to the other decoder in both directions. The [fixture set](fixtures) covers 344 binary inputs, 19 HTTP authorization outcomes, a shared lease timeline and synthetic XML replies. No account or test tenant is needed.
+The runner checks Rust with and without the default `transport` feature, runs the native suites, builds a local NuGet package in `artifacts/` and checks binary handoffs in both directions. Each client runs the same [HTTPS cases](fixtures/transport.tsv) against a temporary local server. The [fixtures](fixtures) also cover 344 binary inputs, 19 authorization outcomes and a shared lease timeline. Once dependencies are available the tests require no external service, account or tenant.
 
-For a single language, run either command from the root.
+To include the HTTPS cases for one language, run either command from the root. Omit the `python3 scripts/mock_server.py` prefix to run just the standalone native tests.
 
 ```sh
-dotnet run --project dotnet/Craft.Fsshttp.Tests -c Release
-cargo test --locked --manifest-path rust/Cargo.toml
+python3 scripts/mock_server.py dotnet run --project dotnet/Craft.Fsshttp.Tests -c Release
+python3 scripts/mock_server.py cargo test --locked --manifest-path rust/Cargo.toml
 ```
 
 ## Integrate an editor
 
 Start with the [desktop authentication guide](docs/desktop-auth.md). Use **DelegatedClient** with the host's existing approved user session. It binds the document to a tenant, account, authentication mode and HTTPS endpoint. It distinguishes claims challenges, forms sign-in and access denial without automatically retrying requests. The core requires no app registration step and contains no OAuth application ID. The host still needs an authorized client or a compatible federated session.
+
+Inject an `IApprovedAuthenticationProvider` into `CoauthTransport` in C# or pass an `ApprovedAuthenticationProvider` to `HttpTransport::send` in Rust. See [host wiring and verification rules](docs/desktop-auth.md#connect-a-host). For an offline-only Rust dependency, set `default-features = false`.
 
 ### Low-level session API
 
@@ -76,15 +80,17 @@ let view = client.inspect(received_at_ms)?;
 
 | Layer | Current scope | Next verification |
 | --- | --- | --- |
-| Session | Single Coauth subrequest, SOAP 1.1, request/response 2.0, shared lock only, 64 KiB XML cap | Authenticated SharePoint and MTOM transport, canonical URLs, two real clients and lease expiry |
+| Session | Single Coauth subrequest, SOAP 1.1, request/response 2.0, shared lock only, 64 KiB XML cap | Two real clients, canonical URLs and lease expiry |
+| Transport | Bound HTTPS POST, delegated bearer or farm cookie, MTOM root extraction and challenge handling | Validate approved identity, CellStorage permissions and MIME profile on the target deployment |
 | Binary | Compact unsigned integers, versions 12–14, 16 MiB per message, 100,000 frames, depth 64 | Query Changes, knowledge tracking, partial results and exact reconstruction against an independent download |
-| Storage | No server writes | Expected-index checks, ambiguous outcome recovery and conflict preservation before enabling Put Changes |
+| Storage | No document-content writes | Expected-index checks, ambiguous outcome recovery and conflict preservation before enabling Put Changes |
 | Editors | Synthetic DOCX, XLSX and PPTX URL scenarios | WordCraft paragraph operations, GridCraft cell and range edits, DeckCraft slide and shape edits through separate adapters |
 
-The MS-FSSHTTPD generic byte-stream model can report whole-file conflicts even when it transfers only changed objects. Keep document-specific merge rules in the editor adapters. The test URLs exercise the shared session API only. No desktop app, live SharePoint deployment or native Office session has been tested. Server implementation follows client interoperability.
+The MS-FSSHTTPD generic byte-stream model can report whole-file conflicts even when it transfers only changed objects. Keep document-specific merge rules in the editor adapters. The test URLs and session replies are synthetic.
 
 ## Protocol references
 
+- [MS-FSSHTTP transport](https://learn.microsoft.com/en-us/openspecs/sharepoint_protocols/ms-fsshttp/0a18a321-fceb-4e2a-b7cf-78c1cbe51e46) and [WCF SOAP 1.1 MTOM format](https://learn.microsoft.com/en-us/dotnet/framework/wcf/feature-details/messaging-protocols#http-content-type-header)
 - [MS-FSSHTTP Coauth request](https://learn.microsoft.com/en-us/openspecs/sharepoint_protocols/ms-fsshttp/49764dab-6d2f-4e5d-bfd7-ae9b3c8cd3dd) and [response](https://learn.microsoft.com/en-us/openspecs/sharepoint_protocols/ms-fsshttp/dea66e87-8cc1-465b-b46b-2b4d446c6e45)
 - [MS-FSSHTTPB binary syntax](https://learn.microsoft.com/en-us/openspecs/sharepoint_protocols/ms-fsshttpb/)
 - [MS-FSSHTTPD byte-stream model](https://learn.microsoft.com/en-us/openspecs/sharepoint_protocols/ms-fsshttpd/)

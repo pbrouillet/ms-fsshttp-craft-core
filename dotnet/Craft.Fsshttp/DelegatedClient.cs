@@ -87,6 +87,7 @@ public sealed class DelegatedClient
 {
     private readonly DocumentClient _client;
     public UserBinding Binding { get; }
+    internal bool IsPending(DocumentClient.Exchange exchange) => _client.IsPending(exchange);
 
     public DelegatedClient(UserBinding binding, string documentUrl, Guid clientId, Guid schemaLockId)
     {
